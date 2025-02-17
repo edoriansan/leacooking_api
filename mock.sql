@@ -1,10 +1,10 @@
--- Insertion des types de recettes
-INSERT INTO recipe_type (label) VALUES ('Salée'), ('Sucrée');
+INSERT INTO recipe_category (label) VALUES ('Salée'), ('Sucrée');
 
--- Insertion des types de quantités
+INSERT INTO recipe_subcategory (label, id_recipe_category)
+    VALUES ('Pizza', 1), ('Viande', 1), ('Poisson', 1), ('Entremet', 2), ('Tarte', 2), ('Confiserie', 2);
+
 INSERT INTO quantity_type (label) VALUES ('Grammes'), ('Litres'), ('Pièces');
 
--- Insertion des ingrédients
 INSERT INTO ingredient (label, id_quantity_type) VALUES
                                                      ('Farine', 1),
                                                      ('Eau', 2),
@@ -13,7 +13,7 @@ INSERT INTO ingredient (label, id_quantity_type) VALUES
                                                      ('Levure', 1);
 
 -- Insertion d'une recette
-INSERT INTO recipe (title, persons, image_url, id_recipe_type)
+INSERT INTO recipe (title, persons, image_url, id_recipe_subcategory)
 VALUES
     ('Pizza Margherita', 4, 'http://example.com/pizza.jpg', 1);
 
