@@ -12,9 +12,17 @@ public interface IngredientMapper {
     IngredientDTO toDTO(Ingredient ingredient);
 
     @Mapping(target = "recipeIngredients", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "version", ignore = true)
+    @Mapping(target = "deleted", ignore = true)
     Ingredient toEntity(IngredientDTO ingredientDTO);
 
     @Mapping(target = "recipeIngredients", ignore = true)
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "version", ignore = true)
+    @Mapping(target = "deleted", ignore = true)
     void fromDTO(IngredientDTO ingredientDTO, @MappingTarget Ingredient ingredient);
 }

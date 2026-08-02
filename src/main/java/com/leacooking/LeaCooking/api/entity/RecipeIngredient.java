@@ -8,11 +8,7 @@ import lombok.Setter;
 @Setter
 @Entity
 @Table(name = "recipe_ingredient")
-public class RecipeIngredient {
-    @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "recipe_ingredient_id_gen")
-    @SequenceGenerator(name = "recipe_ingredient_id_gen", sequenceName = "recipe_ingredient_seq", allocationSize = 1)
-    private Long id;
+public class RecipeIngredient extends AuditableEntity {
 
     @ManyToOne
     @JoinColumn(name = "id_recipe", nullable = false)

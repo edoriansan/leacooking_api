@@ -21,7 +21,7 @@ public class RecipeCategoryService {
 
     @Transactional(readOnly = true)
     public List<RecipeCategoryDTO> getAllCategories() throws ApiException {
-        List<RecipeCategory> categories = recipeCategoryRepository.findAll();
+        List<RecipeCategory> categories = recipeCategoryRepository.findByDeletedFalse();
 
         if (categories.isEmpty()) {
             throw new ApiException(ErrorEnum.E404, "No categories found.");

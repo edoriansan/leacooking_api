@@ -10,21 +10,27 @@ import com.leacooking.LeaCooking.api.mapper.RecipeIngredientMapper;
 import com.leacooking.LeaCooking.api.mapper.RecipeMapper;
 import com.leacooking.LeaCooking.api.mapper.RecipeSubcategoryMapper;
 import com.leacooking.LeaCooking.api.repository.RecipeRepository;
+import com.leacooking.LeaCooking.api.sync.SyncLogService;
+import com.leacooking.LeaCooking.api.sync.SyncOperation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 @Service
 public class RecipeService {
+    private static final String ENTITY_RECIPE = "recipe";
+
     private final RecipeRepository recipeRepository;
     private final RecipeMapper recipeMapper;
     private final RecipeSubcategoryMapper recipeSubcategoryMapper;
     private final RecipeIngredientMapper recipeIngredientMapper;
+    private final SyncLogService syncLogService;
 
     @Transactional(rollbackFor = Exception.class)
     public RecipeResponseDTO saveRecipe(RecipeRequestDTO recipeToSave) {
@@ -39,12 +45,14 @@ public class RecipeService {
             recipe.setRecipeIngredients(ingredients);
         }
 
-        return recipeMapper.toDTO(recipeRepository.save(recipe));
+        Recipe saved = recipeRepository.save(recipe);
+        syncLogService.record(ENTITY_RECIPE, saved.getId(), SyncOperation.CREATE, saved.getVersion(), null);
+        return recipeMapper.toDTO(saved);
     }
 
     @Transactional(readOnly = true)
     public List<RecipeResponseDTO> getAllRecipes() throws ApiException {
-        List<Recipe> recipes = recipeRepository.findAll();
+        List<Recipe> recipes = recipeRepository.findByDeletedFalse();
 
         if (recipes.isEmpty()) {
             throw new ApiException(ErrorEnum.E500, "No recipes found.");
@@ -56,7 +64,7 @@ public class RecipeService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public RecipeResponseDTO updateRecipe(Long recipeId, RecipeRequestDTO recipeToSave) throws ApiException {
+    public RecipeResponseDTO updateRecipe(UUID recipeId, RecipeRequestDTO recipeToSave) throws ApiException {
         Recipe recipe = recipeRepository.findById(recipeId)
                 .orElseThrow(() -> new ApiException(ErrorEnum.E404, "No recipe found for id : " + recipeId));
 
@@ -74,14 +82,18 @@ public class RecipeService {
             recipe.getRecipeIngredients().addAll(ingredients);
         }
 
-        return recipeMapper.toDTO(recipeRepository.save(recipe));
+        Recipe saved = recipeRepository.saveAndFlush(recipe);
+        syncLogService.record(ENTITY_RECIPE, saved.getId(), SyncOperation.UPDATE, saved.getVersion(), null);
+        return recipeMapper.toDTO(saved);
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public void deleteRecipeById(Long recipeId) throws ApiException {
-        if (!recipeRepository.existsById(recipeId)) {
-            throw new ApiException(ErrorEnum.E404, "No recipe not found for id : " + recipeId);
-        }
-        recipeRepository.deleteById(recipeId);
+    public void deleteRecipeById(UUID recipeId) throws ApiException {
+        Recipe recipe = recipeRepository.findById(recipeId)
+                .orElseThrow(() -> new ApiException(ErrorEnum.E404, "No recipe not found for id : " + recipeId));
+
+        recipe.setDeleted(true);
+        Recipe saved = recipeRepository.saveAndFlush(recipe);
+        syncLogService.record(ENTITY_RECIPE, saved.getId(), SyncOperation.DELETE, saved.getVersion(), null);
     }
 }

@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequiredArgsConstructor
@@ -27,13 +28,13 @@ public class RecipeController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<RecipeResponseDTO> updateRecipe(@PathVariable Long id,
+    public ResponseEntity<RecipeResponseDTO> updateRecipe(@PathVariable UUID id,
                                                           @RequestBody RecipeRequestDTO subcategoryToSave) throws ApiException {
         return ResponseEntity.ok(this.recipeService.updateRecipe(id, subcategoryToSave));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteRecipeById(@PathVariable Long id) throws ApiException {
+    public ResponseEntity<Void> deleteRecipeById(@PathVariable UUID id) throws ApiException {
         this.recipeService.deleteRecipeById(id);
         return ResponseEntity.noContent().build();
     }
