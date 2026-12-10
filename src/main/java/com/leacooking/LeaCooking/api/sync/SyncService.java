@@ -1,5 +1,7 @@
 package com.leacooking.LeaCooking.api.sync;
 
+import com.leacooking.LeaCooking.api.dto.recipe.RecipeResponseDTO;
+import com.leacooking.LeaCooking.api.entity.Recipe;
 import com.leacooking.LeaCooking.api.mapper.IngredientMapper;
 import com.leacooking.LeaCooking.api.mapper.RecipeCategoryMapper;
 import com.leacooking.LeaCooking.api.mapper.RecipeIngredientMapper;
@@ -10,6 +12,7 @@ import com.leacooking.LeaCooking.api.repository.RecipeCategoryRepository;
 import com.leacooking.LeaCooking.api.repository.RecipeIngredientRepository;
 import com.leacooking.LeaCooking.api.repository.RecipeRepository;
 import com.leacooking.LeaCooking.api.repository.RecipeSubcategoryRepository;
+import com.leacooking.LeaCooking.api.service.RecipeImageUrlResolver;
 import com.leacooking.LeaCooking.api.sync.dto.SyncChangeDTO;
 import com.leacooking.LeaCooking.api.sync.dto.SyncConflictDTO;
 import com.leacooking.LeaCooking.api.sync.dto.SyncPullResponseDTO;
@@ -56,6 +59,7 @@ public class SyncService {
     private final IngredientMapper ingredientMapper;
     private final RecipeMapper recipeMapper;
     private final RecipeIngredientMapper recipeIngredientMapper;
+    private final RecipeImageUrlResolver recipeImageUrlResolver;
 
     public SyncPushResponseDTO push(SyncPushRequestDTO request) {
         List<SyncResultDTO> success = new ArrayList<>();
@@ -90,7 +94,7 @@ public class SyncService {
                     recipeCategoryRepository.findAll().stream().map(recipeCategoryMapper::toDTO).toList(),
                     recipeSubcategoryRepository.findAll().stream().map(recipeSubcategoryMapper::toDTO).toList(),
                     ingredientRepository.findAll().stream().map(ingredientMapper::toDTO).toList(),
-                    recipeRepository.findAll().stream().map(recipeMapper::toDTO).toList(),
+                    recipeRepository.findAll().stream().map(this::toRecipeDTO).toList(),
                     recipeIngredientRepository.findAll().stream().map(recipeIngredientMapper::toDTO).toList()
             );
         }
@@ -107,7 +111,7 @@ public class SyncService {
                 hydrate(idsByEntity.get(ENTITY_RECIPE_CATEGORY), recipeCategoryRepository, recipeCategoryMapper::toDTO),
                 hydrate(idsByEntity.get(ENTITY_RECIPE_SUBCATEGORY), recipeSubcategoryRepository, recipeSubcategoryMapper::toDTO),
                 hydrate(idsByEntity.get(ENTITY_INGREDIENT), ingredientRepository, ingredientMapper::toDTO),
-                hydrate(idsByEntity.get(ENTITY_RECIPE), recipeRepository, recipeMapper::toDTO),
+                hydrate(idsByEntity.get(ENTITY_RECIPE), recipeRepository, this::toRecipeDTO),
                 hydrate(idsByEntity.get(ENTITY_RECIPE_INGREDIENT), recipeIngredientRepository, recipeIngredientMapper::toDTO)
         );
     }
@@ -117,5 +121,11 @@ public class SyncService {
             return List.of();
         }
         return repository.findAllById(ids).stream().map(mapper).toList();
+    }
+
+    private RecipeResponseDTO toRecipeDTO(Recipe recipe) {
+        RecipeResponseDTO dto = recipeMapper.toDTO(recipe);
+        dto.setRecipeImg(recipeImageUrlResolver.toPublicUrl(dto.getRecipeImg()));
+        return dto;
     }
 }

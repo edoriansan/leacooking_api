@@ -1,6 +1,7 @@
 package com.leacooking.LeaCooking.api.service;
 
 import com.leacooking.LeaCooking.api.config.error.ErrorEnum;
+import com.leacooking.LeaCooking.api.dto.recipe.RecipeImageUploadResponseDTO;
 import com.leacooking.LeaCooking.api.dto.recipe.RecipeRequestDTO;
 import com.leacooking.LeaCooking.api.dto.recipe.RecipeResponseDTO;
 import com.leacooking.LeaCooking.api.entity.Recipe;
@@ -15,6 +16,7 @@ import com.leacooking.LeaCooking.api.sync.SyncOperation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Set;
@@ -31,9 +33,12 @@ public class RecipeService {
     private final RecipeSubcategoryMapper recipeSubcategoryMapper;
     private final RecipeIngredientMapper recipeIngredientMapper;
     private final SyncLogService syncLogService;
+    private final ImageStorageService imageStorageService;
+    private final RecipeImageUrlResolver recipeImageUrlResolver;
 
     @Transactional(rollbackFor = Exception.class)
     public RecipeResponseDTO saveRecipe(RecipeRequestDTO recipeToSave) {
+        recipeToSave.setRecipeImg(recipeImageUrlResolver.toStoragePath(recipeToSave.getRecipeImg()));
         Recipe recipe = recipeMapper.toEntity(recipeToSave);
 
         if (recipeToSave.getRecipeIngredients() != null) {
@@ -47,7 +52,7 @@ public class RecipeService {
 
         Recipe saved = recipeRepository.save(recipe);
         syncLogService.record(ENTITY_RECIPE, saved.getId(), SyncOperation.CREATE, saved.getVersion(), null);
-        return recipeMapper.toDTO(saved);
+        return resolveForOutput(recipeMapper.toDTO(saved));
     }
 
     @Transactional(readOnly = true)
@@ -60,6 +65,7 @@ public class RecipeService {
 
         return recipes.stream()
                 .map(recipeMapper::toDTO)
+                .map(this::resolveForOutput)
                 .toList();
     }
 
@@ -68,6 +74,8 @@ public class RecipeService {
         Recipe recipe = recipeRepository.findById(recipeId)
                 .orElseThrow(() -> new ApiException(ErrorEnum.E404, "No recipe found for id : " + recipeId));
 
+        String previousRecipeImg = recipe.getRecipeImg();
+        recipeToSave.setRecipeImg(recipeImageUrlResolver.toStoragePath(recipeToSave.getRecipeImg()));
         recipeMapper.fromDTO(recipeToSave, recipe);
 
         if (recipeToSave.getRecipeIngredients() != null) {
@@ -84,7 +92,12 @@ public class RecipeService {
 
         Recipe saved = recipeRepository.saveAndFlush(recipe);
         syncLogService.record(ENTITY_RECIPE, saved.getId(), SyncOperation.UPDATE, saved.getVersion(), null);
-        return recipeMapper.toDTO(saved);
+
+        if (previousRecipeImg != null && !previousRecipeImg.equals(saved.getRecipeImg())) {
+            imageStorageService.deleteAfterCommit(previousRecipeImg);
+        }
+
+        return resolveForOutput(recipeMapper.toDTO(saved));
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -95,5 +108,17 @@ public class RecipeService {
         recipe.setDeleted(true);
         Recipe saved = recipeRepository.saveAndFlush(recipe);
         syncLogService.record(ENTITY_RECIPE, saved.getId(), SyncOperation.DELETE, saved.getVersion(), null);
+
+        imageStorageService.deleteAfterCommit(saved.getRecipeImg());
+    }
+
+    public RecipeImageUploadResponseDTO uploadRecipePhoto(MultipartFile file) throws ApiException {
+        String relativePath = imageStorageService.store(file);
+        return new RecipeImageUploadResponseDTO(recipeImageUrlResolver.toPublicUrl(relativePath));
+    }
+
+    private RecipeResponseDTO resolveForOutput(RecipeResponseDTO dto) {
+        dto.setRecipeImg(recipeImageUrlResolver.toPublicUrl(dto.getRecipeImg()));
+        return dto;
     }
 }

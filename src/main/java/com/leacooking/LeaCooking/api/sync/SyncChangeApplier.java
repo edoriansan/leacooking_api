@@ -1,11 +1,14 @@
 package com.leacooking.LeaCooking.api.sync;
 
+import com.leacooking.LeaCooking.api.dto.recipe.RecipeResponseDTO;
 import com.leacooking.LeaCooking.api.entity.Ingredient;
 import com.leacooking.LeaCooking.api.entity.Recipe;
 import com.leacooking.LeaCooking.api.entity.RecipeIngredient;
 import com.leacooking.LeaCooking.api.entity.RecipeSubcategory;
 import com.leacooking.LeaCooking.api.mapper.RecipeMapper;
 import com.leacooking.LeaCooking.api.repository.RecipeRepository;
+import com.leacooking.LeaCooking.api.service.ImageStorageService;
+import com.leacooking.LeaCooking.api.service.RecipeImageUrlResolver;
 import com.leacooking.LeaCooking.api.sync.dto.RecipeIngredientSyncPayloadDTO;
 import com.leacooking.LeaCooking.api.sync.dto.RecipeSyncPayloadDTO;
 import com.leacooking.LeaCooking.api.sync.dto.SyncChangeDTO;
@@ -43,6 +46,8 @@ public class SyncChangeApplier {
     private final RecipeMapper recipeMapper;
     private final SyncLogService syncLogService;
     private final SyncConflictResolver conflictResolver;
+    private final RecipeImageUrlResolver recipeImageUrlResolver;
+    private final ImageStorageService imageStorageService;
 
     public record ApplyResult(SyncResultDTO success, SyncConflictDTO conflict) {
         static ApplyResult ofSuccess(SyncResultDTO result) {
@@ -71,7 +76,7 @@ public class SyncChangeApplier {
         return switch (decision) {
             case CONFLICT_NOT_FOUND -> ApplyResult.ofConflict(new SyncConflictDTO(change.getId(), "NOT_FOUND", null));
             case CONFLICT_SERVER_WINS -> ApplyResult.ofConflict(
-                    new SyncConflictDTO(change.getId(), "SERVER_WINS", recipeMapper.toDTO(existing.orElseThrow())));
+                    new SyncConflictDTO(change.getId(), "SERVER_WINS", toResponseDTO(existing.orElseThrow())));
             case APPLY, APPLY_CLIENT_WINS -> {
                 Recipe recipe = existing.orElseGet(() -> {
                     Recipe created = new Recipe();
@@ -80,12 +85,18 @@ public class SyncChangeApplier {
                     return created;
                 });
 
+                String previousRecipeImg = recipe.getRecipeImg();
                 applyOperation(recipe, change);
                 // saveAndFlush (not save) -> @PreUpdate only runs at flush time and we need the
                 // post-increment version immediately below for the sync log and response
                 Recipe saved = recipeRepository.saveAndFlush(recipe);
 
                 syncLogService.record(ENTITY_RECIPE, saved.getId(), change.getOperation(), saved.getVersion(), deviceId);
+
+                // the image is dropped (replaced, or the recipe deleted): remove the file once committed
+                if (previousRecipeImg != null && (saved.isDeleted() || !previousRecipeImg.equals(saved.getRecipeImg()))) {
+                    imageStorageService.deleteAfterCommit(previousRecipeImg);
+                }
 
                 // recipe pushes always resend the full ingredient list, so log every current child here
                 // (not just the ones that changed), otherwise a delta pull (idsByEntity keyed off this log)
@@ -121,7 +132,7 @@ public class SyncChangeApplier {
         recipe.setTitle(data.getTitle());
         recipe.setDescription(data.getDescription());
         recipe.setParts(data.getParts());
-        recipe.setRecipeImg(data.getRecipeImg());
+        recipe.setRecipeImg(recipeImageUrlResolver.toStoragePath(data.getRecipeImg()));
 
         RecipeSubcategory subcategory = new RecipeSubcategory();
         subcategory.setId(data.getRecipeSubcategoryId());
@@ -166,5 +177,11 @@ public class SyncChangeApplier {
                 recipeIngredient.setDeleted(true);
             }
         }
+    }
+
+    private RecipeResponseDTO toResponseDTO(Recipe recipe) {
+        RecipeResponseDTO dto = recipeMapper.toDTO(recipe);
+        dto.setRecipeImg(recipeImageUrlResolver.toPublicUrl(dto.getRecipeImg()));
+        return dto;
     }
 }
