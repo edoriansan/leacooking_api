@@ -18,7 +18,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -53,20 +52,6 @@ public class RecipeService {
         Recipe saved = recipeRepository.save(recipe);
         syncLogService.record(ENTITY_RECIPE, saved.getId(), SyncOperation.CREATE, saved.getVersion(), null);
         return resolveForOutput(recipeMapper.toDTO(saved));
-    }
-
-    @Transactional(readOnly = true)
-    public List<RecipeResponseDTO> getAllRecipes() throws ApiException {
-        List<Recipe> recipes = recipeRepository.findByDeletedFalse();
-
-        if (recipes.isEmpty()) {
-            throw new ApiException(ErrorEnum.E500, "No recipes found.");
-        }
-
-        return recipes.stream()
-                .map(recipeMapper::toDTO)
-                .map(this::resolveForOutput)
-                .toList();
     }
 
     @Transactional(rollbackFor = Exception.class)

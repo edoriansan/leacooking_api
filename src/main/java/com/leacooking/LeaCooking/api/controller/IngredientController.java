@@ -6,7 +6,6 @@ import com.leacooking.LeaCooking.api.service.IngredientService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -18,11 +17,6 @@ public class IngredientController {
     @PostMapping
     public ResponseEntity<IngredientDTO> createIngredient(@RequestBody IngredientDTO ingredientToSave) throws ApiException {
         return ResponseEntity.ok(this.ingredientService.saveIngredient(ingredientToSave));
-    }
-
-    @GetMapping
-    public ResponseEntity<List<IngredientDTO>> getAllIngredients() throws ApiException {
-        return ResponseEntity.ok(this.ingredientService.getAllIngredients());
     }
 
     @PutMapping("/{id}")

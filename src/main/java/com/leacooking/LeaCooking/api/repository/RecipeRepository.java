@@ -10,8 +10,6 @@ import java.util.UUID;
 
 @Repository
 public interface RecipeRepository extends JpaRepository<Recipe, UUID> {
-    List<Recipe> findByDeletedFalse();
-
     @Query("select r.recipeImg from Recipe r where r.deleted = false and r.recipeImg is not null")
     List<String> findActiveRecipeImgs();
 }

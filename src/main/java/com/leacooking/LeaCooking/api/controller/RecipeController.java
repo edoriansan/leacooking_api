@@ -11,7 +11,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -23,11 +22,6 @@ public class RecipeController {
     @PostMapping
     public ResponseEntity<RecipeResponseDTO> createRecipe(@RequestBody @Valid RecipeRequestDTO recipeToSave) {
         return ResponseEntity.ok(recipeService.saveRecipe(recipeToSave));
-    }
-
-    @GetMapping
-    public ResponseEntity<List<RecipeResponseDTO>> getAllRecipes() throws ApiException {
-        return ResponseEntity.ok(recipeService.getAllRecipes());
     }
 
     @PutMapping("/{id}")

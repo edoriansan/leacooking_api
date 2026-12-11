@@ -13,9 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 @Service
@@ -34,19 +32,6 @@ public class RecipeSubcategoryService {
         );
         syncLogService.record(ENTITY_RECIPE_SUBCATEGORY, recipeSubcategory.getId(), SyncOperation.CREATE, recipeSubcategory.getVersion(), null);
         return recipeSubcategoryMapper.toDTO(recipeSubcategory);
-    }
-
-    @Transactional(readOnly = true)
-    public List<RecipeSubcategoryDTO> getAllSubcategories() throws ApiException {
-        List<RecipeSubcategory> subcategories = recipeSubcategoryRepository.findByDeletedFalse();
-
-        if (subcategories.isEmpty()) {
-            throw new ApiException(ErrorEnum.E404, "No subcategories found.");
-        }
-
-        return subcategories.stream()
-                            .map(recipeSubcategoryMapper::toDTO)
-                            .collect(Collectors.toList());
     }
 
     @Transactional(rollbackFor = Exception.class)

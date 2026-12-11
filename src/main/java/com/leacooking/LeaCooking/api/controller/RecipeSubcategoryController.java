@@ -7,7 +7,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RequiredArgsConstructor
@@ -20,11 +19,6 @@ public class RecipeSubcategoryController {
     @PostMapping
     public ResponseEntity<RecipeSubcategoryDTO> createSubcategory(@RequestBody RecipeSubcategoryDTO subcategoryToSave) throws ApiException {
         return ResponseEntity.ok(this.recipeSubcategoryService.saveSubcategory(subcategoryToSave));
-    }
-
-    @GetMapping
-    public ResponseEntity<List<RecipeSubcategoryDTO>> getAllSubcategories() throws ApiException {
-        return ResponseEntity.ok(recipeSubcategoryService.getAllSubcategories());
     }
 
     @PutMapping("/{id}")

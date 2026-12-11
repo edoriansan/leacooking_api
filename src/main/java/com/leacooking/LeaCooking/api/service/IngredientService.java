@@ -12,9 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 @Service
@@ -32,19 +30,6 @@ public class IngredientService {
         );
         syncLogService.record(ENTITY_INGREDIENT, ingredient.getId(), SyncOperation.CREATE, ingredient.getVersion(), null);
         return ingredientMapper.toDTO(ingredient);
-    }
-
-    @Transactional(readOnly = true)
-    public List<IngredientDTO> getAllIngredients() throws ApiException {
-        List<Ingredient> ingredients = ingredientRepository.findByDeletedFalse();
-
-        if (ingredients.isEmpty()) {
-            throw new ApiException(ErrorEnum.E404, "No ingredients found");
-        }
-
-        return ingredients.stream()
-                .map(ingredientMapper::toDTO)
-                .collect(Collectors.toList());
     }
 
     @Transactional(rollbackFor = Exception.class)
