@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -87,6 +88,13 @@ public class SyncChangeApplier {
 
                 String previousRecipeImg = recipe.getRecipeImg();
                 applyOperation(recipe, change);
+                // @PreUpdate (which bumps version) only fires when a column of the recipe row itself
+                // changed. An ingredients-only edit leaves it untouched, so the version would stay put
+                // and a concurrent edit from another device would overwrite it without any conflict.
+                // Touching updatedAt marks the row dirty so every accepted change gets a new version
+                if (existing.isPresent()) {
+                    recipe.setUpdatedAt(Instant.now());
+                }
                 // saveAndFlush (not save) -> @PreUpdate only runs at flush time and we need the
                 // post-increment version immediately below for the sync log and response
                 Recipe saved = recipeRepository.saveAndFlush(recipe);

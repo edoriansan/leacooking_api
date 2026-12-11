@@ -25,6 +25,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -44,6 +45,15 @@ public class SyncService {
     private static final String ENTITY_INGREDIENT = "ingredient";
     private static final String ENTITY_RECIPE = "recipe";
     private static final String ENTITY_RECIPE_INGREDIENT = "recipe_ingredient";
+
+    /**
+     * A sync_log row is timestamped when it is written, not when its transaction commits. A push
+     * still in flight while a pull runs writes rows dated before that pull's serverTime that the
+     * pull can't see yet; without an overlap, the next pull (since serverTime) would skip them
+     * forever. Re-sending a few already-delivered entities is harmless: clients overwrite them
+     * with identical data. Must stay well above the duration of a push transaction.
+     */
+    private static final Duration PULL_OVERLAP = Duration.ofMinutes(1);
 
     private final SyncLogRepository syncLogRepository;
     private final SyncChangeApplier syncChangeApplier;
@@ -99,7 +109,7 @@ public class SyncService {
             );
         }
 
-        List<SyncLogEntity> logs = syncLogRepository.findByCreatedAtAfterOrderByCreatedAtAsc(lastSyncDate);
+        List<SyncLogEntity> logs = syncLogRepository.findByCreatedAtAfterOrderByCreatedAtAsc(lastSyncDate.minus(PULL_OVERLAP));
 
         Map<String, Set<UUID>> idsByEntity = new HashMap<>();
         for (SyncLogEntity log : logs) {
