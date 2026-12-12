@@ -13,5 +13,7 @@ public class RecipeIngredientSyncPayloadDTO implements Serializable {
 
     private UUID id;
     private UUID ingredientId;
+    // Sent so an ingredient the client created offline (unknown here) can be created on the fly
+    private String ingredientLabel;
     private String quantity;
 }

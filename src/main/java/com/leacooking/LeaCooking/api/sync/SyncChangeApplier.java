@@ -6,6 +6,7 @@ import com.leacooking.LeaCooking.api.entity.Recipe;
 import com.leacooking.LeaCooking.api.entity.RecipeIngredient;
 import com.leacooking.LeaCooking.api.entity.RecipeSubcategory;
 import com.leacooking.LeaCooking.api.mapper.RecipeMapper;
+import com.leacooking.LeaCooking.api.repository.IngredientRepository;
 import com.leacooking.LeaCooking.api.repository.RecipeRepository;
 import com.leacooking.LeaCooking.api.service.ImageStorageService;
 import com.leacooking.LeaCooking.api.service.RecipeImageUrlResolver;
@@ -20,6 +21,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -42,8 +45,10 @@ public class SyncChangeApplier {
 
     private static final String ENTITY_RECIPE = "recipe";
     private static final String ENTITY_RECIPE_INGREDIENT = "recipe_ingredient";
+    private static final String ENTITY_INGREDIENT = "ingredient";
 
     private final RecipeRepository recipeRepository;
+    private final IngredientRepository ingredientRepository;
     private final RecipeMapper recipeMapper;
     private final SyncLogService syncLogService;
     private final SyncConflictResolver conflictResolver;
@@ -87,7 +92,7 @@ public class SyncChangeApplier {
                 });
 
                 String previousRecipeImg = recipe.getRecipeImg();
-                applyOperation(recipe, change);
+                List<Ingredient> createdIngredients = applyOperation(recipe, change);
                 // @PreUpdate (which bumps version) only fires when a column of the recipe row itself
                 // changed. An ingredients-only edit leaves it untouched, so the version would stay put
                 // and a concurrent edit from another device would overwrite it without any conflict.
@@ -100,6 +105,11 @@ public class SyncChangeApplier {
                 Recipe saved = recipeRepository.saveAndFlush(recipe);
 
                 syncLogService.record(ENTITY_RECIPE, saved.getId(), change.getOperation(), saved.getVersion(), deviceId);
+
+                // ingredients created from this push must reach the other devices' pull as well
+                for (Ingredient ingredient : createdIngredients) {
+                    syncLogService.record(ENTITY_INGREDIENT, ingredient.getId(), SyncOperation.CREATE, ingredient.getVersion(), deviceId);
+                }
 
                 // the image is dropped (replaced, or the recipe deleted): remove the file once committed
                 if (previousRecipeImg != null && (saved.isDeleted() || !previousRecipeImg.equals(saved.getRecipeImg()))) {
@@ -128,15 +138,16 @@ public class SyncChangeApplier {
         };
     }
 
-    private void applyOperation(Recipe recipe, SyncChangeDTO change) {
+    /** Returns the ingredients the payload created (see {@link #resolveIngredient}). */
+    private List<Ingredient> applyOperation(Recipe recipe, SyncChangeDTO change) {
         if (change.getOperation() == SyncOperation.DELETE) {
             recipe.setDeleted(true);
-            return;
+            return List.of();
         }
-        applyPayload(recipe, change.getData());
+        return applyPayload(recipe, change.getData());
     }
 
-    private void applyPayload(Recipe recipe, RecipeSyncPayloadDTO data) {
+    private List<Ingredient> applyPayload(Recipe recipe, RecipeSyncPayloadDTO data) {
         recipe.setTitle(data.getTitle());
         recipe.setDescription(data.getDescription());
         recipe.setParts(data.getParts());
@@ -155,6 +166,7 @@ public class SyncChangeApplier {
                 .collect(Collectors.toMap(RecipeIngredient::getId, Function.identity()));
 
         Set<UUID> keptIds = new HashSet<>();
+        Map<UUID, Ingredient> createdIngredients = new HashMap<>();
 
         for (RecipeIngredientSyncPayloadDTO dto : incoming) {
             RecipeIngredient recipeIngredient = dto.getId() != null ? existingById.get(dto.getId()) : null;
@@ -167,9 +179,7 @@ public class SyncChangeApplier {
                 recipe.getRecipeIngredients().add(recipeIngredient);
             }
 
-            Ingredient ingredient = new Ingredient();
-            ingredient.setId(dto.getIngredientId());
-            recipeIngredient.setIngredient(ingredient);
+            recipeIngredient.setIngredient(resolveIngredient(dto, createdIngredients));
             recipeIngredient.setQuantity(dto.getQuantity());
             recipeIngredient.setDeleted(false);
 
@@ -185,6 +195,35 @@ public class SyncChangeApplier {
                 recipeIngredient.setDeleted(true);
             }
         }
+
+        return new ArrayList<>(createdIngredients.values());
+    }
+
+    /**
+     * References the ingredient by id, creating it first when the client added it offline (typed a
+     * label that wasn't in its list) and the server doesn't know it yet. It's created with the
+     * client's id, so the device's local row and the server row stay the same ingredient.
+     */
+    private Ingredient resolveIngredient(RecipeIngredientSyncPayloadDTO dto, Map<UUID, Ingredient> createdIngredients) {
+        UUID ingredientId = dto.getIngredientId();
+        Ingredient alreadyCreated = createdIngredients.get(ingredientId);
+        if (alreadyCreated != null) {
+            return alreadyCreated;
+        }
+
+        String label = dto.getIngredientLabel() != null ? dto.getIngredientLabel().trim() : "";
+        if (ingredientId != null && !label.isEmpty() && !ingredientRepository.existsById(ingredientId)) {
+            Ingredient created = new Ingredient();
+            created.setId(ingredientId);
+            created.setLabel(label);
+            Ingredient saved = ingredientRepository.saveAndFlush(created);
+            createdIngredients.put(ingredientId, saved);
+            return saved;
+        }
+
+        Ingredient reference = new Ingredient();
+        reference.setId(ingredientId);
+        return reference;
     }
 
     private RecipeResponseDTO toResponseDTO(Recipe recipe) {
