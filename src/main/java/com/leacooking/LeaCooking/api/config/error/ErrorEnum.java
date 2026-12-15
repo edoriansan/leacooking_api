@@ -12,12 +12,12 @@ import static org.springframework.http.HttpStatus.*;
 @RequiredArgsConstructor
 public enum ErrorEnum implements Serializable {
 
-    ///// Par defaut /////
-    E400(BAD_REQUEST, "Merci de vérifier votre saisie."),
-    E401(UNAUTHORIZED, "Impossible de vous identifier. %n%s"),
-    E403(FORBIDDEN, "Vous ne pouvez pas réaliser cette action. %n%s"),
-    E500(INTERNAL_SERVER_ERROR, "Une erreur inattendue s'est produite. %n%s"),
-    E404(NOT_FOUND, "%s n'existe pas"),
+    ///// Defaults /////
+    E400(BAD_REQUEST, "Please check your input."),
+    E401(UNAUTHORIZED, "Unable to authenticate you. %n%s"),
+    E403(FORBIDDEN, "You are not allowed to perform this action. %n%s"),
+    E500(INTERNAL_SERVER_ERROR, "An unexpected error occurred. %n%s"),
+    E404(NOT_FOUND, "%s does not exist"),
 
     ;
 

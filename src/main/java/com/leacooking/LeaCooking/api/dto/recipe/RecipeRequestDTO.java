@@ -5,6 +5,7 @@ import lombok.Data;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.Set;
+import java.util.UUID;
 
 @Data
 public class RecipeRequestDTO implements Serializable {
@@ -15,6 +16,6 @@ public class RecipeRequestDTO implements Serializable {
     private String description;
     private Integer parts;
     private String recipeImg;
-    private Long recipeSubcategoryId;
+    private UUID recipeSubcategoryId;
     private Set<RecipeIngredientRequestDTO> recipeIngredients;
 }

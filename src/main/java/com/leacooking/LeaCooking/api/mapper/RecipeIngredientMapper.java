@@ -15,5 +15,9 @@ public interface RecipeIngredientMapper {
 
     @Mapping(source = "ingredientId", target = "ingredient.id")
     @Mapping(target = "recipe", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "version", ignore = true)
+    @Mapping(target = "deleted", ignore = true)
     RecipeIngredient toEntity(RecipeIngredientRequestDTO dto);
 }

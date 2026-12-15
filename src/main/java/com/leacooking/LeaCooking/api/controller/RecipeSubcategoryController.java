@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import java.util.UUID;
 
 @RequiredArgsConstructor
 @RestController
@@ -21,19 +21,14 @@ public class RecipeSubcategoryController {
         return ResponseEntity.ok(this.recipeSubcategoryService.saveSubcategory(subcategoryToSave));
     }
 
-    @GetMapping
-    public ResponseEntity<List<RecipeSubcategoryDTO>> getAllSubcategories() throws ApiException {
-        return ResponseEntity.ok(recipeSubcategoryService.getAllSubcategories());
-    }
-
     @PutMapping("/{id}")
-    public ResponseEntity<RecipeSubcategoryDTO> updateSubcategory(@PathVariable Long id,
+    public ResponseEntity<RecipeSubcategoryDTO> updateSubcategory(@PathVariable UUID id,
                                                                   @RequestBody RecipeSubcategoryDTO subcategoryToSave) throws ApiException {
         return ResponseEntity.ok(this.recipeSubcategoryService.updateSubcategory(id, subcategoryToSave));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteSubcategoryById(@PathVariable Long id) throws ApiException {
+    public ResponseEntity<Void> deleteSubcategoryById(@PathVariable UUID id) throws ApiException {
         this.recipeSubcategoryService.deleteSubcategoryById(id);
         return ResponseEntity.noContent().build();
     }

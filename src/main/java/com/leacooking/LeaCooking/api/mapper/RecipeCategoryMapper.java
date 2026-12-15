@@ -11,5 +11,9 @@ public interface RecipeCategoryMapper {
     RecipeCategoryDTO toDTO(RecipeCategory category);
 
     @Mapping(target = "recipeSubcategories", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "version", ignore = true)
+    @Mapping(target = "deleted", ignore = true)
     RecipeCategory toEntity(RecipeCategoryDTO categoryDTO);
 }

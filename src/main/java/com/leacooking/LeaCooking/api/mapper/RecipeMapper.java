@@ -15,10 +15,18 @@ public interface RecipeMapper {
 
     @Mapping(source = "recipeSubcategoryId", target = "recipeSubcategory.id")
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "version", ignore = true)
+    @Mapping(target = "deleted", ignore = true)
     Recipe toEntity(RecipeRequestDTO recipeRequestDTO);
 
     @Mapping(source = "recipeSubcategoryId", target = "recipeSubcategory.id")
     @Mapping(target = "recipeIngredients", ignore = true)
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "version", ignore = true)
+    @Mapping(target = "deleted", ignore = true)
     void fromDTO(RecipeRequestDTO dto, @MappingTarget Recipe entity);
 }

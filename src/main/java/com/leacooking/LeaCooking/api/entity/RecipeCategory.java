@@ -11,12 +11,7 @@ import java.util.Set;
 @Setter
 @Entity
 @Table(name = "recipe_category")
-public class RecipeCategory {
-    @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "recipe_category_id_gen")
-    @SequenceGenerator(name = "recipe_category_id_gen", sequenceName = "recipe_category_seq", allocationSize = 1)
-    @Column(name = "id", nullable = false)
-    private Long id;
+public class RecipeCategory extends AuditableEntity {
 
     @Column(name = "label", nullable = false)
     private String recipeCategoryLabel;
